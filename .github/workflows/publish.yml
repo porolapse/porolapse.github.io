@@ -45,6 +45,7 @@ jobs:
           page.write_text(html,encoding='utf-8')
           Path('site/robots.txt').write_text('User-agent: *\nAllow: /\nSitemap: https://porolapse.github.io/sitemap.xml\n')
           Path('site/sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://porolapse.github.io/</loc></url></urlset>\n')
+          Path('site/google4e18c69cf05b7be5.html').write_text('google-site-verification: google4e18c69cf05b7be5.html',encoding='utf-8')
           PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
