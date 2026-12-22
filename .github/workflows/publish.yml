@@ -1,0 +1,55 @@
+name: Publish Poro Lapse website
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17,47 * * * *'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Retrieve the original catalogue
+        run: |
+          git clone --depth=1 https://github.com/amonderevex/Poro-Lapse-Enchanting-Gear.git source
+          mkdir -p site
+          cp source/index.html source/data.json source/store.json source/prices.json site/
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          page = Path('site/index.html')
+          html = page.read_text(encoding='utf-8')
+          old = 'https://amonderevex.github.io/Poro-Lapse-Enchanting-Gear/'
+          new = 'https://porolapse.github.io/'
+          raw = 'https://raw.githubusercontent.com/amonderevex/Poro-Lapse-Enchanting-Gear/main/'
+          html = html.replace(old, new)
+          html = html.replace('https://amonderevex.github.io/','https://porolapse.github.io/').replace('>amonderevex.github.io<','>porolapse.github.io<')
+          before = 'const read=async p=>{const r=await fetch(p,{cache:"no-store"});if(!r.ok)throw Error(p+" unavailable");return r.json()};'
+          after = 'const read=async p=>{for(const url of ["'+raw+'"+p,p]){try{const r=await fetch(url,{cache:"no-store",signal:AbortSignal.timeout(8000)});if(r.ok)return await r.json()}catch(e){}}throw Error(p+" unavailable")};'
+          if before in html:
+              html = html.replace(before, after)
+          assert 'Poro Lapse' in html and len(html) > 10000
+          for f in ('data.json','store.json','prices.json'):
+              json.loads(Path('site',f).read_text(encoding='utf-8'))
+          page.write_text(html,encoding='utf-8')
+          Path('site/robots.txt').write_text('User-agent: *\nAllow: /\nSitemap: https://porolapse.github.io/sitemap.xml\n')
+          Path('site/sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://porolapse.github.io/</loc></url></urlset>\n')
+          PY
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4
